@@ -1,0 +1,9 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven { url = 'https://minecraftforge.net' }
+        maven { url = 'https://spongepowered.org' }
+    }
+}
+
+rootProject.name = 'changedhdmodels'
