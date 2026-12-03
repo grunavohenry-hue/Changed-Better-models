@@ -13,7 +13,11 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 public class ObjModel {
 
@@ -32,8 +36,9 @@ public class ObjModel {
 
             for (Vertex v : vertices) {
                 Vector3f normal = new Vector3f(v.nx, v.ny, v.nz);
-                normal.mul(normalMatrix);
-                if (normal.lengthSquared() > 0) {
+                normal.transform(normalMatrix);
+                float lengthSq = normal.x() * normal.x() + normal.y() * normal.y() + normal.z() * normal.z();
+                if (lengthSq > 0.0F) {
                     normal.normalize();
                 }
 
@@ -88,7 +93,9 @@ public class ObjModel {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     line = line.trim();
-                    if (line.isEmpty() || line.startsWith("#")) continue;
+                    if (line.isEmpty() || line.startsWith("#")) {
+                        continue;
+                    }
 
                     String[] tokens = line.split("\\s+");
                     switch (tokens[0]) {
@@ -107,10 +114,9 @@ public class ObjModel {
                             break;
 
                         case "vt":
-                            // Inverte o eixo V (1.0f - v) pois o OpenGL/Minecraft usa topo-esquerda
                             uvs.add(new float[]{
                                     Float.parseFloat(tokens[1]),
-                                    1.0f - Float.parseFloat(tokens[2])
+                                    1.0F - Float.parseFloat(tokens[2])
                             });
                             break;
 
@@ -127,7 +133,6 @@ public class ObjModel {
                             for (int i = 1; i < tokens.length; i++) {
                                 faceVertices.add(parseFaceVertex(tokens[i], positions, uvs, normals));
                             }
-                            // Triangula automaticamente polígonos com 3, 4 ou mais vértices
                             for (int i = 1; i < faceVertices.size() - 1; i++) {
                                 currentPart.vertices.add(faceVertices.get(0));
                                 currentPart.vertices.add(faceVertices.get(i));
@@ -141,7 +146,6 @@ public class ObjModel {
             throw new RuntimeException("Falha ao carregar modelo OBJ: " + location, e);
         }
 
-        // Remove "root" se estiver vazio
         if (model.parts.get("root").vertices.isEmpty() && model.parts.size() > 1) {
             model.parts.remove("root");
         }
@@ -155,7 +159,8 @@ public class ObjModel {
         vIdx = vIdx < 0 ? pos.size() + vIdx : vIdx - 1;
         float[] p = pos.get(vIdx);
 
-        float u = 0f, v = 0f;
+        float u = 0.0F;
+        float v = 0.0F;
         if (indices.length > 1 && !indices[1].isEmpty()) {
             int vtIdx = Integer.parseInt(indices[1]);
             vtIdx = vtIdx < 0 ? uvs.size() + vtIdx : vtIdx - 1;
@@ -164,7 +169,9 @@ public class ObjModel {
             v = uv[1];
         }
 
-        float nx = 0f, ny = 1f, nz = 0f;
+        float nx = 0.0F;
+        float ny = 1.0F;
+        float nz = 0.0F;
         if (indices.length > 2 && !indices[2].isEmpty()) {
             int vnIdx = Integer.parseInt(indices[2]);
             vnIdx = vnIdx < 0 ? norms.size() + vnIdx : vnIdx - 1;
